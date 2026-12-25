@@ -368,10 +368,11 @@ async function startCam(){audio();if(stream){stream.getTracks().forEach(t=>t.sto
   try{if(!window.Pose)throw new Error('pose.js 没有加载上');pose=new Pose({locateFile:f=>POSE_BASE+f});
     pose.setOptions({modelComplexity:0,smoothLandmarks:true,enableSegmentation:false,minDetectionConfidence:.5,minTrackingConfidence:.5});
     pose.onResults(r=>{lastRes=r;busy=false});await Promise.race([pose.initialize(),new Promise((_,rj)=>setTimeout(()=>rj(new Error('加载超时')),25000))]);
-  }catch(e){pose=null;$('introNote').textContent='识别模型没加载上（'+(e.message||e)+'）。请点上面的按钮重试，或先用按键体验。';$('startCam').textContent='重试识别';return}
+  poseReady=true;}catch(e){poseReady=false;pose=null;$('introNote').textContent='识别模型没加载上（'+(e.message||e)+'）。请点上面的按钮重试，或先用按键体验。';$('startCam').textContent='重试识别';return}
   $('camSt').textContent='识别中';begin('cam')}
 function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;$('camSt').textContent='摄像头已关闭'}}
-async function pump(){if(pose&&stream&&!busy&&video.readyState>=2){busy=true;try{await pose.send({image:video})}catch(e){busy=false}}}
+let poseReady=false;
+async function pump(){if(poseReady&&pose&&stream&&!busy&&video.readyState>=2){busy=true;try{await pose.send({image:video})}catch(e){busy=false}}}
 
 function feats(){const r=lastRes;if(!r||!r.poseLandmarks){S.poseOK=false;return null}
   const L=r.poseLandmarks.map(p=>({x:1-p.x,y:p.y,z:p.z,v:p.visibility}));
