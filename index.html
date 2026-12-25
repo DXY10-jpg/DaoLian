@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>捣练图 · 跟画中人动一动</title>
+<meta name="claude:search" content="一个跟着古画拉伸的互动网页：唐代《捣练图》长卷从右往左展开，摄像头识别你的动作，你跟着画中宫廷女子捣练、扇火、抻绢、熨烫，完成约三分钟的肩颈与手腕拉伸，最后在画上盖下自己的收藏印。画面为宋摹本古画，配合震动、音效和水墨风格的反馈，类似体感游戏与线上博物馆的结合。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ece3d0,#1c1712);--card:light-dark(#f6efe1,#272019);--ink:light-dark(#2a2018,#efe5d3);--mute:light-dark(#6e5f4c,#b3a48d);--line:light-dark(#d6c8ad,#43382b);--red:#b5321f;--jade:#5f8f7d;--stage:#241d16}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Serif SC","Songti SC",serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:1240px;margin:0 auto;padding:18px 16px 40px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 20px;margin-bottom:14px}
+h1{font:400 44px/1.05 "Ma Shan Zheng",serif;margin:0}
+.sub{color:var(--mute);font-size:15px;margin-top:4px}
+.meta{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.dots{display:flex;gap:6px;list-style:none;margin:0;padding:0}
+.dots li{font-size:14px;padding:3px 9px;border:1px solid var(--line);border-radius:99px;color:var(--mute)}
+.dots li.on{background:var(--red);border-color:var(--red);color:#fff}
+.dots li.done{color:var(--ink);border-color:var(--ink)}
+.timer{font-variant-numeric:tabular-nums;font-size:22px;font-weight:600}
+.timer small{font-size:14px;color:var(--mute);font-weight:400}
+</style>
+<header>
+  <div>
+    <h1>捣练图</h1>
+    <div class="sub">跟画中人动一动 · 约三分钟</div>
+  </div>
+  <div class="meta">
+    <ol class="dots" id="dots"><li>看</li><li>捣</li><li>扇</li><li>抻</li><li>熨</li><li>藏</li></ol>
+    <div class="timer" id="timer">0:00 <small>/ 3:00</small></div>
+  </div>
+</header>
+
+<style>
+.stage{position:relative;height:clamp(260px,54vh,540px);background:var(--stage);border-radius:6px;overflow:hidden;box-shadow:inset 0 0 60px #000a}
+.layer{position:absolute;left:0;top:0;width:1600px;height:231px;transform-origin:0 0;transition:transform 1.6s cubic-bezier(.6,.05,.3,1)}
+.layer img{position:absolute;inset:0;width:1600px;height:231px;display:block;user-select:none}
+.layer svg{position:absolute;inset:0;width:1600px;height:231px;overflow:visible}
+.reveal{clip-path:inset(0 0 0 100%);transition:clip-path 2.6s ease-in-out}
+.reveal.open{clip-path:inset(0 0 0 0)}
+.shake{animation:shake .32s}
+@keyframes shake{20%{translate:0 3px}45%{translate:0 -2px}70%{translate:0 1px}}
+.cap{position:absolute;left:14px;bottom:12px;max-width:min(560px,80%);background:#1a140fd9;color:#f3e9d6;padding:8px 14px;border-radius:4px;font-size:15px;opacity:0;transition:opacity .6s}
+.cap.on{opacity:1}
+.cap b{color:#f0b9a8;margin-right:8px;font-weight:600}
+.banner{position:absolute;left:50%;top:50%;translate:-50% -50%;font:400 54px/1 "Ma Shan Zheng",serif;color:#fff;text-shadow:0 2px 20px #000;opacity:0;pointer-events:none;transition:opacity .4s,scale .4s;scale:.9}
+.banner.on{opacity:1;scale:1}
+.intro{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#1a140fe6,#1a140fcc);color:#f3e9d6;padding:20px;transition:opacity .8s;overflow:auto}
+.intro.hide{opacity:0;pointer-events:none}
+.intro .box{max-width:620px;text-align:center}
+.intro h2{font:400 52px/1.05 "Ma Shan Zheng",serif;margin:0 0 6px}
+.intro .by{color:#d8c6a6;font-size:15px;margin-bottom:14px}
+.intro p{margin:6px 0;font-size:16px}
+.intro details{margin:12px auto 0;max-width:540px;text-align:left;font-size:15px;color:#e5d7bf}
+.intro summary{cursor:pointer;text-align:center;color:#f0b9a8;list-style:none}
+.intro summary::-webkit-details-marker{display:none}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.btn{min-height:44px;padding:8px 22px;border-radius:4px;border:1px solid transparent;background:var(--red);color:#fff;font-weight:600}
+.btn.ghost{background:transparent;border-color:#d8c6a6;color:#f3e9d6;font-weight:400}
+.btn:focus-visible{outline:3px solid #f0b9a8;outline-offset:2px}
+.note{font-size:13px;color:#bfae92;margin-top:12px}
+</style>
+<section class="stage" id="stage">
+  <div class="layer" id="layer">
+    <div class="reveal" id="reveal" style="position:absolute;inset:0">
+      <img id="scroll" src="scroll.jpg" alt="《捣练图》长卷：右侧四位女子手握长杵捣绢，中间有人理线、缝衣，小女孩在炭盆边扇火，左侧几位女子抻绢熨烫">
+      <svg id="fx" viewBox="0 0 1600 231" aria-hidden="true"></svg>
+    </div>
+  </div>
+  <div class="cap" id="cap"></div>
+  <div class="banner" id="banner"></div>
+  <div class="intro" id="intro">
+    <div class="box">
+      <h2>捣练图</h2>
+      <div class="by">唐 · 张萱 原作　　宋 · 宋徽宗 摹本</div>
+      <p>唐代宫廷女子制作新绢的一天：捣、缝、熨。</p>
+      <p>原作早已失传，今天能看到的，是宋徽宗亲手临摹的版本。</p>
+      <details>
+        <summary>展开了解更多</summary>
+        <p>画中描绘的是一年一度、在春天举行的宫廷制丝仪式，一共画了 12 位女子，分成捣练、缝纫、熨烫三道工序。</p>
+        <p>卷首的题字出自金章宗之手，他模仿宋徽宗的瘦金体来题写。这幅画如今收藏在美国波士顿美术馆。</p>
+        <p>长卷要从右往左看，这也正是一匹新绢的制作顺序。</p>
+      </details>
+      <div class="btns">
+        <button class="btn" id="startCam">开启摄像头，开始</button>
+        <button class="btn ghost" id="startKey">没有摄像头？用按键体验</button>
+      </div>
+      <div class="note" id="introNote">画面只在你的浏览器里识别，不会上传。请坐在镜头前，让肩膀和双手都入镜。</div>
+    </div>
+  </div>
+</section>
+
+<style>
+.panel{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;margin-top:18px}
+@media(max-width:760px){.panel{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px 20px}
+.step-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.step-h h3{margin:0;font:400 34px/1.1 "Ma Shan Zheng",serif}
+.step-h .idx{color:var(--mute);font-size:14px;display:block;margin-bottom:2px;font-family:"Noto Serif SC",serif}
+.chip{font-size:14px;padding:3px 12px;border-radius:99px;background:var(--line);color:var(--ink)}
+.chip.you{background:var(--red);color:#fff}
+.chip.ok{background:var(--jade);color:#fff}
+.fig{color:var(--mute);margin:8px 0 4px;font-size:15px}
+.how{margin:6px 0 10px;font-size:17px}
+.part{display:inline-block;font-size:14px;border-left:3px solid var(--jade);padding-left:8px;color:var(--ink)}
+.prog{margin-top:14px}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+.plab{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin-top:6px;font-variant-numeric:tabular-nums}
+.tip{margin-top:10px;min-height:1.6em;font-size:15px;color:var(--red);font-weight:600}
+.hold{margin-top:12px;width:100%;min-height:52px;border-radius:6px;border:2px dashed var(--line);background:transparent;color:var(--ink);font-size:16px;display:none;touch-action:none;user-select:none}
+.hold.on{display:block}
+.hold.down{background:var(--red);border-color:var(--red);color:#fff}
+.seal-row{display:none;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.seal-row.on{display:flex}
+.seal-row input{font:inherit;font-size:16px;width:7em;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink)}
+.cam{position:relative;aspect-ratio:4/3;background:#15110d;border-radius:6px;overflow:hidden}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cam video{opacity:.55;filter:sepia(.5) saturate(.7)}
+.cam .st{position:absolute;left:10px;top:8px;font-size:13px;color:#f3e9d6;background:#0008;padding:2px 8px;border-radius:3px}
+.camcard h4{margin:0 0 8px;font-size:15px;font-weight:600;color:var(--mute)}
+.credit{font-size:13px;color:var(--mute);margin-top:22px}
+</style>
+<section class="panel">
+  <div class="card" id="stepCard">
+    <div class="step-h">
+      <h3><span class="idx" id="sIdx">准备</span><span id="sName">展开长卷</span></h3>
+      <span class="chip" id="chip">未开始</span>
+    </div>
+    <p class="fig" id="sFig">点击上方的按钮开始。整套动作约三分钟：先热身，再拉伸。</p>
+    <p class="how" id="sHow"></p>
+    <span class="part" id="sPart" hidden></span>
+    <div class="prog" id="prog" hidden>
+      <div class="bar"><i id="barI"></i></div>
+      <div class="plab"><span id="pL"></span><span id="pR"></span></div>
+    </div>
+    <div class="tip" id="tip"></div>
+    <button class="hold" id="hold">按住这里（或空格键）做动作</button>
+    <div class="seal-row" id="sealRow">
+      <label for="sealText">印文</label>
+      <input id="sealText" maxlength="4" value="神游">
+      <button class="btn" id="stampBtn">盖印</button>
+      <button class="btn ghost" id="againBtn" style="display:none;color:var(--ink);border-color:var(--line)">再来一次</button>
+    </div>
+  </div>
+  <div class="card camcard">
+    <h4>你的动作</h4>
+    <div class="cam">
+      <video id="video" playsinline muted></video>
+      <canvas id="cv" width="640" height="480"></canvas>
+      <span class="st" id="camSt">摄像头未开启</span>
+    </div>
+  </div>
+</section>
+<p class="credit">图像：（传）宋徽宗摹张萱《捣练图》，波士顿美术馆藏，公有领域图像。本页为体验 demo，动作仅为温和拉伸，有不适请停下。</p>
+</div>
+
+<script src="mp/pose.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const stage=$('stage'), layer=$('layer'), fx=$('fx'), cap=$('cap'), banner=$('banner');
+const NS='http://www.w3.org/2000/svg';
+const POSE_BASE='mp/';
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+/* ---------- steps ---------- */
+const steps=[
+ {id:'dao',dot:1,name:'捣练',sec:[985,1195],fig:'画面最右：四位女子围着石槽，手握长长的木杵，轮流把绢捣软。',
+  how:'双手在胸前合握，像握着木杵：慢慢举过头顶，再拉回胸前。大约 4 秒一下。',part:'拉伸部位：肩部、上背（动态热身）',kind:'count',goal:8},
+ {id:'shan',dot:2,name:'扇火',sec:[600,820],fig:'画面中间：炭盆边的小女孩手拿团扇扇火，炭火是给后面的熨斗加热的。',
+  how:'双手在身前，像拿着一把扇子，用手腕带动手掌轻轻上下扇动。',part:'拉伸部位：手腕、前臂',kind:'energy',goal:1},
+ {id:'chen',dot:3,name:'抻练',sec:[340,670],fig:'画面最左：两位女子各执绢的一端，身体微微后仰，把绢拉紧。你接过右边那一端。',
+  how:'双手在胸前握拳，往两侧后方拉开，打开胸口。拉到位后保持住。',part:'拉伸部位：胸部、肩前侧',kind:'hold',goal:20},
+ {id:'yun',dot:4,name:'熨烫',sec:[340,670],fig:'中间那位女子手持熨斗，在绢面上缓缓推过。',
+  how:'双手合握向前伸直，像把熨斗慢慢推远，背部微微拱起，保持住。',part:'拉伸部位：上背、肩胛之间',kind:'hold',goal:20}
+];
+
+/* ---------- state ---------- */
+const S={step:-1,phase:'intro',mode:null,t0:0,demoT:0,count:0,energy:0,hold:0,pressed:false,pressT:0,
+  up:false,lastStrike:0,feat:null,timerOn:false,elapsed:0,doneT:0,fanA:0,fire:0,pull:0,reach:0,ironed:0,poseOK:false};
+let count=0; try{count=+localStorage.getItem('daolian-count')||0}catch(e){}
+
+/* ---------- view ---------- */
+function frame(x0,x1){
+  const W=stage.clientWidth,H=stage.clientHeight;
+  const s=Math.min(W/(x1-x0),H/231);
+  const tx=W/2-s*(x0+x1)/2, ty=(H-231*s)/2;
+  layer.style.transform=`translate(${tx}px,${ty}px) scale(${s})`;
+  S.view=[x0,x1];
+}
+frame(0,1600);
+const ro=new ResizeObserver(()=>frame(...(S.view||[0,1600])));ro.observe(stage);
+setTimeout(()=>$('reveal').classList.add('open'),300);
+
+function setCap(name,text){cap.innerHTML='';if(!name){cap.classList.remove('on');return}
+  const b=document.createElement('b');b.textContent=name;cap.append(b,document.createTextNode(text));cap.classList.add('on')}
+function flash(t,ms=1300){banner.textContent=t;banner.classList.add('on');setTimeout(()=>banner.classList.remove('on'),ms)}
+function shake(){stage.classList.remove('shake');void stage.offsetWidth;stage.classList.add('shake')}
+function dots(){[...$('dots').children].forEach((li,i)=>{const cur=S.phase==='intro'?0:S.phase==='stamp'||S.phase==='end'?5:steps[S.step]?.dot;
+  li.className=i===cur?'on':i<cur?'done':''})}
+
+/* ---------- audio ---------- */
+let AC=null,noiseBuf=null;
+function audio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();
+  noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}catch(e){AC=null}}
+function noise(dur,type,freq,gain,q=1){if(!AC)return;const s=AC.createBufferSource();s.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;
+  const g=AC.createGain();const t=AC.currentTime;g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f).connect(g).connect(AC.destination);s.start(t);s.stop(t+dur)}
+function thud(v=1){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(42,t+.25);
+  g.gain.setValueAtTime(.7*v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.35);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.4);noise(.18,'lowpass',500,.35*v)}
+function pluck(freq,delay=0,vol=.35){if(!AC)return;const sr=AC.sampleRate,len=Math.floor(sr*1.8),buf=AC.createBuffer(1,len,sr),d=buf.getChannelData(0),N=Math.floor(sr/freq);
+  const r=new Float32Array(N);for(let i=0;i<N;i++)r[i]=Math.random()*2-1;for(let i=0;i<len;i++){const k=i%N;const v=r[k];d[i]=v;r[k]=.5*(v+r[(k+1)%N])*.996}
+  const s=AC.createBufferSource();s.buffer=buf;const g=AC.createGain();g.gain.value=vol;s.connect(g).connect(AC.destination);s.start(AC.currentTime+delay)}
+function chime(){[392,440,587.3,659.3].forEach((f,i)=>pluck(f,i*.12))}
+
+/* ---------- fx layer (svg in painting coords) ---------- */
+function el(tag,attrs,parent=fx){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent.appendChild(e);return e}
+fx.innerHTML=`<defs>
+ <radialGradient id="glow"><stop offset="0" stop-color="#ffb347" stop-opacity=".95"/><stop offset=".5" stop-color="#ff6a1f" stop-opacity=".45"/><stop offset="1" stop-color="#ff6a1f" stop-opacity="0"/></radialGradient>
+ <linearGradient id="sheen" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="1.2"/></filter>
+ <filter id="halo"><feDropShadow dx="0" dy="0" stdDeviation="2.2" flood-color="#fff5dc" flood-opacity=".9"/></filter>
+</defs>`;
+const gDao=el('g',{}),gShan=el('g',{}),gChen=el('g',{}),gSeal=el('g',{});
+/* 捣练: trough dust + puppet */
+const dust=el('g',{},gDao);
+const pup=el('g',{filter:'url(#halo)',opacity:0},gDao);
+/* 扇火 */
+const fireGlow=el('ellipse',{cx:669,cy:150,rx:26,ry:14,fill:'url(#glow)',opacity:0},gShan);
+const sparks=el('g',{},gShan);
+const fan=el('g',{opacity:0},gShan);
+el('line',{x1:0,y1:0,x2:-9,y2:-7,stroke:'#5a3d22','stroke-width':1.4},fan);
+el('ellipse',{cx:-14,cy:-11,rx:7.5,ry:6.5,fill:'#e9e1cf',stroke:'#7d6a52','stroke-width':.8},fan);
+el('ellipse',{cx:-14,cy:-11,rx:4.5,ry:3.6,fill:'none',stroke:'#c9a77c','stroke-width':.5},fan);
+/* 抻练 / 熨烫 silk */
+const silk=el('path',{fill:'#f1ebdc',stroke:'#cfc3a8','stroke-width':.5,opacity:0},gChen);
+const wr=el('g',{opacity:0},gChen);
+const shine=el('path',{fill:'url(#sheen)',opacity:0},gChen);
+const ironedP=el('path',{fill:'#fffaf0',opacity:0},gChen);
+const iron=el('g',{opacity:0},gChen);
+el('line',{x1:0,y1:0,x2:10,y2:-6,stroke:'#4a3420','stroke-width':1.6},iron);
+el('ellipse',{cx:0,cy:0,rx:6,ry:3.2,fill:'#6f5a3c',stroke:'#2e2216','stroke-width':.6},iron);
+const steam=el('g',{},gChen);
+
+/* silk geometry: top edge from L to R, bottom edge */
+const SL={x:390,yt:110,yb:128}, SR={x:626,yt:94,yb:107};
+function silkPath(t){ // t: 0 slack .. 1 taut
+  const sag=(1-t)*9, wob=(1-t)*2.4, n=14; let top=[],bot=[];
+  for(let i=0;i<=n;i++){const u=i/n,x=lerp(SL.x,SR.x,u),s=Math.sin(Math.PI*u)*sag,w=Math.sin(u*Math.PI*6+S.tt*1.5)*wob;
+    top.push([x,lerp(SL.yt,SR.yt,u)+s+w]);bot.unshift([x,lerp(SL.yb,SR.yb,u)+s+w*.6])}
+  return 'M'+top.concat(bot).map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join('L')+'Z'}
+function silkAt(u,t){const sag=(1-t)*9;const x=lerp(SL.x,SR.x,u);return{x,y:(lerp(SL.yt,SR.yt,u)+lerp(SL.yb,SR.yb,u))/2+Math.sin(Math.PI*u)*sag}}
+for(let i=0;i<9;i++){const u=.08+i*.1;el('path',{d:'',stroke:'#a89a7d','stroke-width':.6,fill:'none','data-u':u},wr)}
+
+/* ---------- puppet ---------- */
+const P={ax:975,ay:120,hw:10,Lu:20,Lf:19};
+pup.innerHTML='';
+const pSkirt=el('path',{fill:'#6f9a86',stroke:'#2a2018','stroke-width':.8},pup);
+const pTop=el('path',{fill:'#f1e6cf',stroke:'#2a2018','stroke-width':.8},pup);
+const pSash=el('path',{fill:'none',stroke:'#b8432c','stroke-width':2.2},pup);
+const pPestle=el('line',{stroke:'#6b4a2e','stroke-width':4.5,'stroke-linecap':'round'},pup);
+const armInk=[el('polyline',{fill:'none',stroke:'#2a2018','stroke-width':9.5,'stroke-linecap':'round','stroke-linejoin':'round'},pup),el('polyline',{fill:'none',stroke:'#2a2018','stroke-width':9.5,'stroke-linecap':'round','stroke-linejoin':'round'},pup)];
+const armFill=[el('polyline',{fill:'none',stroke:'#f1e6cf','stroke-width':7.6,'stroke-linecap':'round','stroke-linejoin':'round'},pup),el('polyline',{fill:'none',stroke:'#f1e6cf','stroke-width':7.6,'stroke-linecap':'round','stroke-linejoin':'round'},pup)];
+const hands=[el('circle',{r:2.6,fill:'#f4e8d8',stroke:'#2a2018','stroke-width':.6},pup),el('circle',{r:2.6,fill:'#f4e8d8',stroke:'#2a2018','stroke-width':.6},pup)];
+const pHead=el('g',{},pup);
+el('ellipse',{cx:0,cy:0,rx:6,ry:7.4,fill:'#f4e8d8',stroke:'#2a2018','stroke-width':.7},pHead);
+el('path',{d:'M-6.4,-1 Q-7,-9 0,-9.5 Q7,-9 6.4,-1 Q4,-6 0,-6.5 Q-4,-6 -6.4,-1Z',fill:'#1b1410'},pHead);
+el('ellipse',{cx:0,cy:-13,rx:4.2,ry:4.6,fill:'#1b1410'},pHead);
+el('circle',{cx:-2.1,cy:.6,r:.6,fill:'#1b1410'},pHead);el('circle',{cx:2.1,cy:.6,r:.6,fill:'#1b1410'},pHead);
+el('circle',{cx:0,cy:-17.6,r:1.3,fill:'#b8432c'},pHead);
+(function body(){const {ax,ay}=P;
+  pTop.setAttribute('d',`M${ax-11},${ay+2} Q${ax},${ay-3} ${ax+11},${ay+2} L${ax+12},${ay+22} L${ax-12},${ay+22}Z`);
+  pSkirt.setAttribute('d',`M${ax-12},${ay+16} L${ax+12},${ay+16} Q${ax+18},${ay+60} ${ax+24},${ay+92} L${ax-24},${ay+92} Q${ax-18},${ay+60} ${ax-12},${ay+16}Z`);
+  pSash.setAttribute('d',`M${ax+3},${ay+16} Q${ax+7},${ay+50} ${ax+4},${ay+88}`);})();
+// keyframes: offsets from shoulder (screen-left arm); right arm mirrors x
+const KF={rest:{e:[-4,19],w:[-2,37]},chest:{e:[-9,16],w:[9,22]},up:{e:[-6,-17],w:[8,-32]},wide:{e:[-19,9],w:[-37,12]},fwd:{e:[-3,14],w:[8,17]}};
+let arms={L:{e:[...KF.rest.e],w:[...KF.rest.w]},R:{e:[4,19],w:[2,37]}},headTilt=0;
+function setArmsKF(a,b,t){for(const side of['L','R']){const m=side==='L'?1:-1;for(const j of['e','w']){
+  const tx=lerp(KF[a][j][0],KF[b][j][0],t)*m,ty=lerp(KF[a][j][1],KF[b][j][1],t);
+  arms[side][j][0]=lerp(arms[side][j][0],tx,.25);arms[side][j][1]=lerp(arms[side][j][1],ty,.25)}}}
+function drawPuppet(prop){const {ax,ay,hw}=P;const sh={L:[ax-hw,ay+3],R:[ax+hw,ay+3]};const W=[];
+  ['L','R'].forEach((s,i)=>{const o=sh[s],e=[o[0]+arms[s].e[0],o[1]+arms[s].e[1]],w=[o[0]+arms[s].w[0],o[1]+arms[s].w[1]];
+    const pts=`${o[0]},${o[1]} ${e[0]},${e[1]} ${w[0]},${w[1]}`;armInk[i].setAttribute('points',pts);armFill[i].setAttribute('points',pts);
+    hands[i].setAttribute('cx',w[0]);hands[i].setAttribute('cy',w[1]);W.push(w)});
+  pHead.setAttribute('transform',`translate(${ax},${ay-8}) rotate(${headTilt})`);
+  const mx=(W[0][0]+W[1][0])/2,my=(W[0][1]+W[1][1])/2;
+  if(prop==='pestle'){pPestle.setAttribute('x1',mx);pPestle.setAttribute('y1',my-50);pPestle.setAttribute('x2',mx);pPestle.setAttribute('y2',my+38);pPestle.style.display=''}
+  else pPestle.style.display='none'}
+
+/* ---------- particles ---------- */
+function puff(){for(let i=0;i<7;i++){const c=el('circle',{cx:1068+Math.random()*60,cy:160+Math.random()*4,r:2,fill:'#efe4cc',opacity:.85},dust);
+  const dx=(Math.random()-.5)*20,dy=-6-Math.random()*14,t0=performance.now();
+  (function an(){const k=(performance.now()-t0)/900;if(k>=1){c.remove();return}c.setAttribute('transform',`translate(${dx*k},${dy*k})`);c.setAttribute('r',2+k*6);c.setAttribute('opacity',.85*(1-k));requestAnimationFrame(an)})()}
+  const rip=el('ellipse',{cx:1097,cy:163,rx:4,ry:1.2,fill:'none',stroke:'#fff',opacity:.9,'stroke-width':.8},dust);const t0=performance.now();
+  (function an(){const k=(performance.now()-t0)/700;if(k>=1){rip.remove();return}rip.setAttribute('rx',4+k*28);rip.setAttribute('ry',1.2+k*3);rip.setAttribute('opacity',.9*(1-k));requestAnimationFrame(an)})()}
+function spark(n){for(let i=0;i<n;i++){const c=el('circle',{cx:660+Math.random()*20,cy:146,r:.9,fill:'#ffcf6b'},sparks);const dx=(Math.random()-.5)*14,dy=-14-Math.random()*22,t0=performance.now();
+  (function an(){const k=(performance.now()-t0)/1100;if(k>=1){c.remove();return}c.setAttribute('transform',`translate(${dx*k},${dy*k})`);c.setAttribute('opacity',1-k);requestAnimationFrame(an)})()}}
+function wisp(x,y){const p=el('path',{d:`M${x},${y} q2,-4 0,-8 q-2,-4 0,-8`,stroke:'#fff',fill:'none','stroke-width':.7,opacity:.7},steam);const t0=performance.now();
+  (function an(){const k=(performance.now()-t0)/1200;if(k>=1){p.remove();return}p.setAttribute('transform',`translate(0,${-k*8})`);p.setAttribute('opacity',.7*(1-k));requestAnimationFrame(an)})()}
+
+/* ---------- step UI ---------- */
+function ui(){const st=steps[S.step];if(!st)return;
+  $('sIdx').textContent=`第 ${S.step+1} 段 / 共 4 段`;$('sName').textContent=st.name;$('sFig').textContent=st.fig;$('sHow').textContent=st.how;
+  $('sPart').hidden=false;$('sPart').textContent=st.part;$('prog').hidden=false;
+  const chip=$('chip');chip.className='chip'+(S.phase==='you'?' you':S.phase==='done'?' ok':'');chip.textContent=S.phase==='demo'?'画中人示范中':S.phase==='you'?'该你了':'完成';
+  $('hold').classList.toggle('on',S.mode==='key'&&S.phase==='you');
+  let v=0,l='',r='';
+  if(st.kind==='count'){v=S.count/st.goal;l=`已捣 ${S.count} / ${st.goal} 下`;r=''}
+  if(st.kind==='energy'){v=S.energy;l=`炭火 ${Math.round(S.energy*100)}%`}
+  if(st.kind==='hold'){v=S.hold/st.goal;l=`保持 ${Math.floor(S.hold)} / ${st.goal} 秒`;r=S.phase==='you'?(S.match?'保持住…':'还没到位'):''}
+  if(S.phase==='demo'){v=0;l='先看画中人做一遍';r=''}
+  $('barI').style.width=clamp(v)*100+'%';$('pL').textContent=l;$('pR').textContent=r;dots()}
+function tip(t){$('tip').textContent=t||''}
+
+function runStep(i){S.step=i;const st=steps[i];S.phase='demo';S.demoT=0;S.count=0;S.energy=0;S.hold=0;S.match=false;S.up=false;tip('');
+  frame(...st.sec);setCap(st.name,'　'+(st.fig.split('：')[1]||st.fig));
+  gDao.style.display=st.id==='dao'?'':'none';gShan.style.display=st.id==='shan'?'':'none';gChen.style.display=(st.id==='chen'||st.id==='yun')?'':'none';
+  pup.setAttribute('opacity',st.id==='dao'?1:0);fan.setAttribute('opacity',st.id==='shan'?1:0);fireGlow.setAttribute('opacity',st.id==='shan'?.15:0);
+  silk.setAttribute('opacity',st.id==='chen'||st.id==='yun'?.96:0);wr.setAttribute('opacity',st.id==='chen'?1:0);
+  iron.setAttribute('opacity',st.id==='yun'?1:0);ironedP.setAttribute('opacity',0);shine.setAttribute('opacity',0);
+  if(st.id==='yun'){S.pull=1}else if(st.id==='chen'){S.pull=0}
+  S.ironed=0;ui()}
+function stepDone(){S.phase='done';S.doneT=0;chime();flash('完成');ui();tip('')}
+function next(){if(S.step<steps.length-1){
+  if(steps[S.step].id==='dao'){ // pass by 缝纫
+    S.phase='pass';frame(750,1000);setCap('缝纫','　一人坐在凳上理线，一人坐在席上缝衣。');gDao.style.display='none';
+    setTimeout(()=>runStep(S.step+1),3200);return}
+  runStep(S.step+1)}else toStamp()}
+function toStamp(){S.phase='stamp';S.timerOn=false;frame(0,1600);setCap('藏','　一匹新绢做好了。在画上盖下你的收藏印吧。');
+  gShan.style.display='none';silk.setAttribute('opacity',.96);iron.setAttribute('opacity',0);ironedP.setAttribute('opacity',0);
+  $('sIdx').textContent='最后一步';$('sName').textContent='盖印收藏';$('sFig').textContent='古代藏家看过、收藏过一幅画，就会在上面盖自己的印章。现在轮到你了。';
+  $('sHow').textContent='写下你的印文（2 到 4 个字），然后盖印。';$('sPart').hidden=true;$('prog').hidden=true;$('hold').classList.remove('on');
+  $('chip').className='chip you';$('chip').textContent='该你了';$('sealRow').classList.add('on');dots();stopCam()}
+function stamp(){let t=($('sealText').value||'神游').trim().slice(0,4)||'神游';gSeal.innerHTML='';
+  const x=150,y=118,s=44,g=el('g',{transform:`translate(${x},${y})`},gSeal),inner=el('g',{},g);
+  el('rect',{x:-s/2,y:-s/2,width:s,height:s,rx:2,fill:'#b5321f',opacity:.92},inner);
+  el('rect',{x:-s/2+2.5,y:-s/2+2.5,width:s-5,height:s-5,rx:1.5,fill:'none',stroke:'#f6e7d8','stroke-width':1},inner);
+  const ch=[...t];const pos=ch.length<=2?ch.map((c,i)=>[0,(i-(ch.length-1)/2)*18,ch.length===1?28:17]):
+    ch.length===3?[[8,-9,15],[8,10,15],[-9,0,19]]:[[9,-9,15],[9,10,15],[-9,-9,15],[-9,10,15]];
+  ch.forEach((c,i)=>{const tx=el('text',{x:pos[i][0],y:pos[i][1],'font-size':pos[i][2],'text-anchor':'middle','dominant-baseline':'central',fill:'#f6e7d8','font-family':'Ma Shan Zheng, serif'},inner);tx.textContent=c});
+  const t0=performance.now();(function an(){const k=clamp((performance.now()-t0)/450);const sc=lerp(1.8,1,k*k);inner.setAttribute('transform',`scale(${sc}) rotate(${lerp(-8,-3,k)})`);inner.setAttribute('opacity',k);
+    if(k<1)requestAnimationFrame(an);else{thud(.6);shake()}})();
+  frame(0,1600);count++;try{localStorage.setItem('daolian-count',count)}catch(e){}
+  S.phase='end';$('chip').className='chip ok';$('chip').textContent='已收藏';
+  const m=Math.floor(S.elapsed/60),sec=String(Math.floor(S.elapsed%60)).padStart(2,'0');
+  $('sHow').textContent=`用时 ${m}:${sec}。这是你第 ${count} 次收藏《捣练图》。`;$('stampBtn').style.display='none';$('againBtn').style.display='';setCap('藏','　《捣练图》已入你的长卷。');chime();dots()}
+
+/* ---------- camera + pose ---------- */
+let stream=null,pose=null,busy=false,lastRes=null;
+const video=$('video'),cv=$('cv'),cx=cv.getContext('2d');
+async function startCam(){audio();if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('introNote').textContent='正在开启摄像头…';
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'}})}
+  catch(e){$('introNote').textContent='摄像头没打开（'+e.name+'）。请检查浏览器的摄像头权限；如果在手机 App 里，请换到电脑浏览器，或先用按键体验。';return}
+  video.srcObject=stream;await video.play().catch(()=>{});$('introNote').textContent='正在加载识别模型（第一次需要几秒）…';
+  try{if(!window.Pose)throw new Error('pose.js 没有加载上');pose=new Pose({locateFile:f=>POSE_BASE+f});
+    pose.setOptions({modelComplexity:0,smoothLandmarks:true,enableSegmentation:false,minDetectionConfidence:.5,minTrackingConfidence:.5});
+    pose.onResults(r=>{lastRes=r;busy=false});await Promise.race([pose.initialize(),new Promise((_,rj)=>setTimeout(()=>rj(new Error('加载超时')),25000))]);
+  }catch(e){pose=null;$('introNote').textContent='识别模型没加载上（'+(e.message||e)+'）。请点上面的按钮重试，或先用按键体验。';$('startCam').textContent='重试识别';return}
+  $('camSt').textContent='识别中';begin('cam')}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;$('camSt').textContent='摄像头已关闭'}}
+async function pump(){if(pose&&stream&&!busy&&video.readyState>=2){busy=true;try{await pose.send({image:video})}catch(e){busy=false}}}
+
+function feats(){const r=lastRes;if(!r||!r.poseLandmarks){S.poseOK=false;return null}
+  const L=r.poseLandmarks.map(p=>({x:1-p.x,y:p.y,z:p.z,v:p.visibility}));
+  const need=[11,12,13,14,15,16];if(need.some(i=>L[i].v<.4)){S.poseOK=false;return null}S.poseOK=true;
+  let sl=L[11],sr=L[12],el_=L[13],er=L[14],wl=L[15],wr_=L[16];
+  if(sl.x>sr.x){[sl,sr]=[sr,sl];[el_,er]=[er,el_];[wl,wr_]=[wr_,wl]} // sl = screen-left
+  const sw=Math.hypot(sr.x-sl.x,sr.y-sl.y)||.2,shY=(sl.y+sr.y)/2,noseY=L[0].y;
+  const wY=(wl.y+wr_.y)/2,dx=Math.abs(wr_.x-wl.x)/sw;
+  const zd=(wl.z+wr_.z)/2-(sl.z+sr.z)/2;
+  const dir=(a,b)=>{const x=b.x-a.x,y=b.y-a.y,n=Math.hypot(x,y)||1;return[x/n,y/n]};
+  const f={sw,shY,noseY,wY,dx,zd,sl,sr,wl,wr:wr_,
+    uL:dir(sl,el_),fL:dir(el_,wl),uR:dir(sr,er),fR:dir(er,wr_),
+    tilt:Math.atan2(L[8].y-L[7].y,(1-L[8].x)-(1-L[7].x))*180/Math.PI};
+  if(Math.abs(f.tilt)>90)f.tilt=f.tilt>0?f.tilt-180:f.tilt+180;
+  return f}
+function drawCam(f){cx.clearRect(0,0,640,480);const r=lastRes;if(!r||!r.poseLandmarks)return;const L=r.poseLandmarks;
+  const seg=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24]];cx.lineWidth=5;cx.strokeStyle='#f3e9d6';cx.lineCap='round';
+  seg.forEach(([a,b])=>{if(L[a].visibility<.4||L[b].visibility<.4)return;cx.beginPath();cx.moveTo(L[a].x*640,L[a].y*480);cx.lineTo(L[b].x*640,L[b].y*480);cx.stroke()});
+  cx.fillStyle='#b5321f';[0,11,12,13,14,15,16].forEach(i=>{if(L[i].visibility<.4)return;cx.beginPath();cx.arc(L[i].x*640,L[i].y*480,7,0,7);cx.fill()})}
+
+/* ---------- key mode ---------- */
+const hold=$('hold');
+const press=v=>{if(S.mode!=='key')return;if(v&&!S.pressed){S.pressT=0;S.tap=(S.tap||0)+1}S.pressed=v;hold.classList.toggle('down',v)};
+hold.addEventListener('pointerdown',e=>{e.preventDefault();press(true)});
+['pointerup','pointerleave','pointercancel'].forEach(n=>hold.addEventListener(n,()=>press(false)));
+addEventListener('keydown',e=>{if(e.code==='Space'&&S.mode==='key'){e.preventDefault();if(S.phase==='you')press(true)}});
+addEventListener('keyup',e=>{if(e.code==='Space'){if(S.mode==='key')e.preventDefault();press(false)}});
+
+/* ---------- start ---------- */
+function begin(mode){if(S.mode)return;document.activeElement?.blur?.();S.mode=mode;$('intro').classList.add('hide');S.timerOn=true;S.elapsed=0;
+  if(mode==='key')$('camSt').textContent='按键模式';setTimeout(()=>runStep(0),300)}
+$('startCam').onclick=startCam;
+$('startKey').onclick=()=>{audio();begin('key')};
+$('stampBtn').onclick=stamp;
+$('againBtn').onclick=()=>{location.reload()};
+
+/* ---------- main loop ---------- */
+let last=performance.now();S.tt=0;
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;S.tt+=dt;
+  if(S.timerOn&&S.phase!=='intro'){S.elapsed+=dt;const m=Math.floor(S.elapsed/60),s=String(Math.floor(S.elapsed%60)).padStart(2,'0');$('timer').firstChild.nodeValue=`${m}:${s} `}
+  pump();const f=S.mode==='cam'?feats():null;if(S.mode==='cam')drawCam(f);
+  const st=steps[S.step];
+  if(st&&(S.phase==='demo'||S.phase==='you'||S.phase==='done')){
+    if(S.phase==='demo'){S.demoT+=dt;demo(st,S.demoT);if(S.demoT>(st.id==='dao'?6.4:4.6)){S.phase='you';flash('该你了');ui()}}
+    else if(S.phase==='you'){S.pressT+=dt;play(st,f,dt)}
+    else{S.doneT+=dt;idle(st);if(S.doneT>1.6)next()}
+  }
+  if(S.phase==='stamp'||S.phase==='end'){S.pull=1;silk.setAttribute('d',silkPath(1))}
+  requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+/* demo animations */
+function demo(st,t){
+  if(st.id==='dao'){const c=(t%2)/2;const up=c<.55;setArmsKF('chest','up',up?Math.sin(c/.55*Math.PI/2):1-(c-.55)/.45);drawPuppet('pestle');
+    if(!S.dUp&&c<.5)S.dUp=true;if(S.dUp&&c>.9){S.dUp=false;thud(.45);puff();shake()}}
+  if(st.id==='shan'){fanUpdate(Math.sin(t*9)*.9,.6,1/60)}
+  if(st.id==='chen'){S.pull=.5+.5*Math.sin(t*1.6-1.5);silkUpdate()}
+  if(st.id==='yun'){S.reach=(Math.sin(t*1.4-1.5)+1)/2;ironUpdate(S.reach,false,1/60)}}
+function idle(st){if(st.id==='dao'){setArmsKF('chest','chest',0);drawPuppet('pestle')}if(st.id==='chen')silkUpdate();if(st.id==='yun')ironUpdate(S.reach,false,0)}
+
+/* interactive */
+function play(st,f,dt){
+  const noHands=S.mode==='cam'&&!f;
+  if(S.mode==='cam'&&!S.poseOK)tip('没看到你的肩膀和双手，往后坐一点，让上半身入镜');
+  if(st.id==='dao'){
+    let up=false,down=false;
+    if(S.mode==='cam'&&f){up=f.wY<f.noseY-.02;down=f.wY>f.shY+.04;
+      armsFromPose(f)}
+    else if(S.mode==='key'){up=S.pressed&&S.pressT>.35;down=!S.pressed;setArmsKF('chest','up',S.pressed?clamp(S.pressT/.6):0)}
+    drawPuppet('pestle');
+    if(up&&!S.up){S.up=true;S.upAt=S.tt;if(!noHands)tip('举到顶了，慢慢拉回胸前')}
+    if(S.up&&down){S.up=false;const fast=S.tt-S.lastStrike<1.6&&S.count>0;S.lastStrike=S.tt;S.count++;thud(1);puff();shake();
+      tip(fast?'慢一点，三四秒一下就好':'咚！');ui();if(S.count>=st.goal)stepDone()}
+    else if(!S.up&&!S.count&&S.mode==='cam'&&f&&!up)tip('双手合握，慢慢举过头顶')
+  }
+  if(st.id==='shan'){let m=0;
+    if(S.mode==='cam'&&f){const pv=S.prevW;const cur=[f.wl.x,f.wl.y,f.wr.x,f.wr.y];
+      if(pv){m=(Math.abs(cur[1]-pv[1])+Math.abs(cur[3]-pv[3])+.4*(Math.abs(cur[0]-pv[0])+Math.abs(cur[2]-pv[2])))/f.sw}S.prevW=cur;
+      if(f.wY<f.shY-.05){m*=.2;tip('手放低一点，在胸前扇就好')}else if(m<.01)tip('手腕带动手掌，上下扇动')
+      else tip('')}
+    else if(S.mode==='key'){if(S.tap!==S.lastTap){m=.6;S.lastTap=S.tap}tip(S.energy<.1?'连续点按，像扇扇子一样':'')}
+    const act=clamp(m*6);S.fanAmp=lerp(S.fanAmp||0,act,.2);
+    S.energy=clamp(S.energy+act*dt*(S.mode==='key'?1.2:.16)*(S.mode==='key'?6:1)-dt*.015);
+    fanUpdate(Math.sin(S.tt*10)*S.fanAmp,S.energy,dt);ui();if(S.energy>=1)stepDone()}
+  if(st.id==='chen'){let t=0;
+    if(S.mode==='cam'&&f){const midOK=f.wY>f.shY-.12&&f.wY<f.shY+.35;t=midOK?clamp((f.dx-1.3)/(2.1-1.3)):0;
+      const enter=f.dx>2.0&&midOK,stay=f.dx>1.8&&midOK;S.match=S.match?stay:enter;
+      if(!S.poseOK){}else if(!midOK)tip('双手放在胸口的高度');else if(!S.match)tip('再往两侧拉开一点，打开胸口');else tip('很好，保持住，呼吸放慢')}
+    else if(S.mode==='key'){t=S.pressed?clamp(S.pressT/.6):0;S.match=S.pressed&&S.pressT>.5;tip(S.match?'保持住…':'按住不放，就是抻住绢')}
+    S.pull=lerp(S.pull,t,.15);silkUpdate();
+    if(S.match){S.hold+=dt;if(Math.random()<dt*2)noise(.5,'bandpass',3200,.05,2)}
+    ui();if(S.hold>=st.goal){if(!S.egg){S.egg=true}stepDone()}}
+  if(st.id==='yun'){let r=0;
+    if(S.mode==='cam'&&f){const atShoulder=Math.abs(f.wY-f.shY)<.18,close=f.dx<1.1;
+      r=clamp((-f.zd-.15)/.45);if(close&&atShoulder&&r<.3){const reachLen=Math.hypot(f.wl.x-f.sl.x,f.wl.y-f.sl.y)/f.sw;r=Math.max(r,clamp((1.1-reachLen)/.6))}
+      const ok=close&&atShoulder&&r>.45;S.match=S.match?(close&&atShoulder&&r>.3):ok;
+      if(!S.poseOK){}else if(!close)tip('双手合在一起，向正前方推');else if(!atShoulder)tip('手放到肩膀的高度');else if(!S.match)tip('再往前推远一点，背部微微拱起');else tip('很好，保持住')}
+    else if(S.mode==='key'){r=S.pressed?clamp(S.pressT/.6):0;S.match=S.pressed&&S.pressT>.5;tip(S.match?'保持住…':'按住不放，就是把熨斗推远')}
+    S.reach=lerp(S.reach,r,.12);if(S.match)S.hold+=dt;ironUpdate(S.reach,S.match,dt);ui();if(S.hold>=st.goal)stepDone()}
+}
+function armsFromPose(f){const map=(u,fd,side)=>{const m=1;const e=[u[0]*P.Lu,u[1]*P.Lu],w=[e[0]+fd[0]*P.Lf,e[1]+fd[1]*P.Lf];
+    for(const j of['e','w']){const v=j==='e'?e:w;arms[side][j][0]=lerp(arms[side][j][0],v[0],.35);arms[side][j][1]=lerp(arms[side][j][1],v[1],.35)}};
+  map(f.uL,f.fL,'L');map(f.uR,f.fR,'R');headTilt=lerp(headTilt,clamp(f.tilt,-25,25),.2)}
+function fanUpdate(a,fire,dt){fan.setAttribute('transform',`translate(706,128) rotate(${a*28})`);
+  fireGlow.setAttribute('opacity',(.15+fire*.85).toFixed(2));fireGlow.setAttribute('rx',22+fire*14);fireGlow.setAttribute('ry',12+fire*8);
+  if(Math.random()<Math.abs(a)*.5+fire*.08)spark(1+Math.round(fire*2));if(AC&&Math.random()<Math.abs(a)*.12)noise(.04,'bandpass',2400+Math.random()*1500,.18,3)}
+function silkUpdate(){const t=S.pull;silk.setAttribute('d',silkPath(t));
+  [...wr.children].forEach(p=>{const u=+p.dataset.u,a=silkAt(u,t),b=silkAt(u+.05,t);p.setAttribute('d',`M${a.x},${a.y-5} Q${(a.x+b.x)/2+3},${a.y} ${b.x},${b.y+5}`);p.setAttribute('opacity',(1-t).toFixed(2))});
+  if(t>.85){const k=(S.tt*.4)%1,x=lerp(SL.x-40,SR.x,k);shine.setAttribute('d',`M${x},${lerp(SL.yt,SR.yt,(x-SL.x)/(SR.x-SL.x))} l40,-3 l0,${12} l-40,3Z`);shine.setAttribute('opacity',(t-.85)*4)}else shine.setAttribute('opacity',0)}
+function ironUpdate(r,on,dt){S.pull=1;silk.setAttribute('d',silkPath(1));const u=lerp(.12,.9,r),p=silkAt(u,1);
+  iron.setAttribute('transform',`translate(${p.x},${p.y})`);
+  if(on){S.ironed=Math.max(S.ironed,u)}const ui_=Math.max(.06,S.ironed);
+  if(S.ironed>.07){const a=silkAt(.02,1),pts=[];for(let i=0;i<=10;i++){const q=lerp(.02,ui_,i/10);pts.push([lerp(SL.x,SR.x,q),lerp(SL.yt,SR.yt,q)+1])}
+    for(let i=10;i>=0;i--){const q=lerp(.02,ui_,i/10);pts.push([lerp(SL.x,SR.x,q),lerp(SL.yb,SR.yb,q)-1])}
+    ironedP.setAttribute('d','M'+pts.map(p=>p.join(',')).join('L')+'Z');ironedP.setAttribute('opacity',.55+.2*Math.sin(S.tt*3))}
+  if(Math.random()<(on?.18:.05))wisp(p.x+(Math.random()-.5)*6,p.y-5);if(on&&AC&&Math.random()<dt*1.5)noise(.6,'lowpass',900,.06)}
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
